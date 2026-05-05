@@ -325,14 +325,7 @@ def test_filter_apply_no_filter(engine: Engine) -> None:
 def test_database_add(tmp_path: Path) -> None:
     db_path = tmp_path / "test.db"
     db = Database(db_path)
-    db.add(
-        "http://example.com/test",
-        200,
-        "Success",
-        method="GET",
-        request_headers="{}",
-        request_body="",
-    )
+    db.add("http://example.com/test", 200, "Success")
 
     audits = dump_audit(db._engine)
     assert audits == [
@@ -341,7 +334,7 @@ def test_database_add(tmp_path: Path) -> None:
             "code": 200,
             "content": "Success",
             "method": "GET",
-            "request_headers": "{}",
-            "request_body": "",
+            "request_headers": "null",
+            "request_body": None,
         }
     ]

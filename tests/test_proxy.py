@@ -1,5 +1,4 @@
 import io
-import json
 from typing import Any, cast
 from unittest.mock import Mock, patch
 
@@ -29,7 +28,7 @@ class MockDatabase:
                 "code": code,
                 "content": content,
                 "method": method,
-                "request_headers": json.loads(request_headers),
+                "request_headers": request_headers,
                 "request_body": request_body,
             }
         )
@@ -85,7 +84,7 @@ def test_proxy_successful_get_request() -> None:
                 "Host": "backend.example.com",
                 "Accept": "application/json",
             },
-            "request_body": "",
+            "request_body": None,
         }
     ]
     mock_conn.request.assert_called_once()

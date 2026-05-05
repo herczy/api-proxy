@@ -1,5 +1,4 @@
 import http.client
-import json
 import urllib.parse
 from typing import Any, Callable, Iterable
 
@@ -84,8 +83,8 @@ def make_application(
                 resp.status,
                 response.decode("utf-8", "ignore"),
                 method=method,
-                request_headers=json.dumps(dict(headers)),
-                request_body=body.decode("utf-8", "ignore") if body else "",
+                request_headers=dict(headers),
+                request_body=body.decode("utf-8", "ignore") if body else None,
             )
 
             return [response]

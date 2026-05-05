@@ -1,3 +1,4 @@
+import json
 import multiprocessing
 import os
 from typing import Callable
@@ -5,7 +6,7 @@ from typing import Callable
 import click
 from gunicorn.app.base import BaseApplication
 
-from api_audit.database import Database
+from api_audit.database import Database, Filter
 from api_audit.proxy import make_application
 
 pass_database = click.make_pass_decorator(Database)
@@ -69,6 +70,18 @@ def main_serve(
     GunicornEmbedder(
         make_application(target, db), host=host, port=port, workers=workers
     ).run()
+
+
+@main.command("filter")
+@pass_database
+def main_filter(db: Database) -> None:
+    """List the database entries filtered with the given filters."""
+
+    f = Filter()
+
+    for entry in db.filter(f):
+        row = entry.as_dict()
+        print(json.dumps(row))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
+import json
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from sqlalchemy import ColumnElement, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Query, Session, mapped_column
@@ -29,7 +30,7 @@ class Audit(Base):
     request_headers: Mapped[str] = mapped_column(Text(), nullable=False)
 
     #: Request body/content
-    request_body: Mapped[str] = mapped_column(Text(), nullable=False)
+    request_body: Mapped[str] = mapped_column(Text(), nullable=True)
 
     #: URL that was requested
     url: Mapped[str] = mapped_column(String(256), nullable=False)
@@ -39,6 +40,26 @@ class Audit(Base):
 
     #: Response content
     content: Mapped[str] = mapped_column(Text(), nullable=False)
+
+    def as_dict(self) -> dict[str, Any]:
+        def _as_json(k: str) -> str | dict[str, Any]:
+            try:
+                return json.loads(k)
+
+            except ValueError:
+                return k
+
+        return {
+            "created": self.created.isoformat(),
+            "method": self.method,
+            "request_headers": json.loads(self.request_headers),
+            "request_body": (
+                _as_json(self.request_body) if self.request_body is not None else None
+            ),
+            "url": self.url,
+            "code": self.code,
+            "content": _as_json(self.content),
+        }
 
 
 class Filter:
@@ -100,8 +121,8 @@ class Database:
         /,
         *,
         method: str = "GET",
-        request_headers: str = "{}",
-        request_body: str = "",
+        request_headers: dict[str, Any] | None = None,
+        request_body: str | None = None,
         created: datetime | None = None,
     ) -> None:
         if created is None:
@@ -115,7 +136,10 @@ class Database:
                     code=code,
                     content=content,
                     method=method,
-                    request_headers=request_headers,
+                    request_headers=json.dumps(request_headers),
                     request_body=request_body,
                 )
             )
+
+    def filter(self, f: Filter, /) -> Query[Audit]:
+        return f.apply(self._session.query(Audit))
