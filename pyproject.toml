@@ -1,0 +1,71 @@
+[build-system]
+requires = ["uv_build"]
+build-backend = "uv_build"
+
+[project]
+name = "api_audit"
+version = "0.1.0"
+description = "API auditing"
+requires-python = ">=3.12"
+dependencies = [
+  "click",
+  "dateparser>=1.4.0",
+  "mitmproxy>=12.2.2",
+  "sqlalchemy>=2.0.49",
+]
+
+[project.scripts]
+api-audit = "api_audit.__main__:main"
+
+[tool.mypy]
+ignore_missing_imports = true
+exclude = [ "build", "submodules" ]
+
+[tool.pyright]
+reportWildcardImportFromLibrary = false
+
+[tool.isort]
+profile = "black"
+
+[tool.pytest.ini_options]
+pythonpath = [ "." ]
+
+[tool.tox]
+envlist = ["py312","py313","py314","check", "coverage" ]
+
+[tool.tox.env_run_base]
+deps = [ "uv" ]
+set_env = { UV_PROJECT_ENVIRONMENT = "{envdir}" }
+commands = [
+  ["uv", "sync", "--dev"],
+  ["pytest"]
+]
+
+
+[tool.tox.env.check]
+commands = [
+  ["uv", "sync", "--dev"],
+  ["black", "--check", "tests/", "src/"],
+  ["isort", "--check-only", "tests/", "src/"],
+  ["autoflake", "-c", "-r", "--quiet", "--remove-all-unused-imports", "tests/", "src/"],
+  ["mypy", "tests/", "src/"]
+]
+
+[tool.tox.env.coverage]
+deps = [ "uv" ]
+set_env = { UV_PROJECT_ENVIRONMENT = "{envdir}" }
+commands = [
+  ["uv", "sync", "--dev"],
+  ["coverage", "run", "--source=src/api_audit/", "-m", "pytest", "tests/"],
+  ["coverage", "report", "-m"]
+]
+
+[dependency-groups]
+dev = [
+    "autoflake",
+    "black",
+    "coverage>=7.13.5",
+    "isort",
+    "mypy",
+    "pytest"
+]
