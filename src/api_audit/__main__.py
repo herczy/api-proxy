@@ -1,9 +1,11 @@
 import json
 import multiprocessing
 import os
+from datetime import datetime
 from typing import Callable
 
 import click
+import dateparser
 from gunicorn.app.base import BaseApplication
 
 from api_audit.database import Database, Filter
@@ -73,11 +75,61 @@ def main_serve(
 
 
 @main.command("filter")
+@click.option(
+    "-u",
+    "--url",
+    type=str,
+    help="Filter by URL (use --url-mode to specify matching mode)",
+)
+@click.option(
+    "-c",
+    "--code",
+    type=int,
+    help="Filter by HTTP status code",
+)
+@click.option(
+    "--start",
+    help="Filter entries on or after this datetime (ISO format, e.g., 2024-01-15 or 2024-01-15T10:30:00)",
+)
+@click.option(
+    "--end",
+    help="Filter entries before this datetime (ISO format, e.g., 2024-01-15 or 2024-01-15T10:30:00)",
+)
 @pass_database
-def main_filter(db: Database) -> None:
+def main_filter(
+    db: Database,
+    url: str | None,
+    code: int | None,
+    start: datetime | str | None,
+    end: datetime | str | None,
+) -> None:
     """List the database entries filtered with the given filters."""
 
     f = Filter()
+
+    if start is not None:
+        assert isinstance(start, str)
+        start = dateparser.parse(start)
+
+    if end is not None:
+        assert isinstance(end, str)
+        end = dateparser.parse(end)
+
+    if start is not None:
+        f = f.range(start, end)
+
+    if url is not None:
+        if url[:1] == '=':
+            url_mode=  'exact'
+            url = url[1:]
+
+        else:
+            url_mode = 'prefix'
+
+        f = f.url(url, mode=url_mode)
+
+    if code is not None:
+        f = f.code(code)
 
     for entry in db.filter(f):
         row = entry.as_dict()
