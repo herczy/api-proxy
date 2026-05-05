@@ -22,6 +22,15 @@ class Audit(Base):
     #: Request date
     created: Mapped[datetime] = mapped_column(nullable=False)
 
+    #: HTTP method (GET, POST, etc.)
+    method: Mapped[str] = mapped_column(String(8), nullable=False)
+
+    #: Request headers (stored as JSON string)
+    request_headers: Mapped[str] = mapped_column(Text(), nullable=False)
+
+    #: Request body/content
+    request_body: Mapped[str] = mapped_column(Text(), nullable=False)
+
     #: URL that was requested
     url: Mapped[str] = mapped_column(String(256), nullable=False)
 
@@ -84,12 +93,29 @@ class Database:
         return self._path
 
     def add(
-        self, url: str, code: int, content: str, /, *, created: datetime | None = None
+        self,
+        url: str,
+        code: int,
+        content: str,
+        /,
+        *,
+        method: str = "GET",
+        request_headers: str = "{}",
+        request_body: str = "",
+        created: datetime | None = None,
     ) -> None:
         if created is None:
             created = datetime.now()
 
         with self._session.begin():
             self._session.add(
-                Audit(created=created, url=url, code=code, content=content)
+                Audit(
+                    created=created,
+                    url=url,
+                    code=code,
+                    content=content,
+                    method=method,
+                    request_headers=request_headers,
+                    request_body=request_body,
+                )
             )

@@ -1,4 +1,5 @@
 import http.client
+import json
 import urllib.parse
 from typing import Any, Callable, Iterable
 
@@ -78,7 +79,14 @@ def make_application(
             start_response(status, resp_headers)
 
             response = resp.read()
-            database.add(target_url, resp.status, response.decode("utf-8", "ignore"))
+            database.add(
+                target_url,
+                resp.status,
+                response.decode("utf-8", "ignore"),
+                method=method,
+                request_headers=json.dumps(dict(headers)),
+                request_body=body.decode("utf-8", "ignore") if body else "",
+            )
 
             return [response]
 
