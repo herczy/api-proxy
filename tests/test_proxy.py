@@ -1,6 +1,6 @@
 import io
 from typing import Any, cast
-from unittest.mock import MagicMock, patch
+from unittest.mock import Mock, patch
 
 from api_audit.database import Database
 from api_audit.proxy import make_application
@@ -17,6 +17,21 @@ class MockDatabase:
 
 
 def test_proxy_successful_get_request() -> None:
+    mock_resp = Mock(
+        status=200,
+        reason="OK",
+        headers=Mock(
+            items=Mock(
+                return_value=[
+                    ("Content-Type", "text/plain"),
+                    ("Connection", "keep-alive"),
+                ]
+            )
+        ),
+        read=Mock(return_value=b"Hello World"),
+    )
+    mock_conn = Mock(getresponse=Mock(return_value=mock_resp))
+
     db = MockDatabase()
     app = make_application("http://backend.example.com", cast(Database, db))
 
@@ -33,17 +48,6 @@ def test_proxy_successful_get_request() -> None:
 
     def start_response(status: str, headers: list[tuple[str, str]]) -> None:
         start_response_calls.append((status, headers))
-
-    mock_conn = MagicMock()
-    mock_resp = MagicMock()
-    mock_resp.status = 200
-    mock_resp.reason = "OK"
-    mock_resp.headers.items.return_value = [
-        ("Content-Type", "text/plain"),
-        ("Connection", "keep-alive"),
-    ]
-    mock_resp.read.return_value = b"Hello World"
-    mock_conn.getresponse.return_value = mock_resp
 
     with patch("api_audit.proxy.http.client.HTTPConnection", return_value=mock_conn):
         result = list(app(environ, start_response))
@@ -62,6 +66,14 @@ def test_proxy_successful_get_request() -> None:
 
 
 def test_proxy_post_request_with_body() -> None:
+    mock_resp = Mock(
+        status=201,
+        reason="Created",
+        headers=Mock(items=Mock(return_value=[])),
+        read=Mock(return_value=b"Success"),
+    )
+    mock_conn = Mock(getresponse=Mock(return_value=mock_resp))
+
     db = MockDatabase()
     app = make_application("http://backend.example.com", cast(Database, db))
 
@@ -80,14 +92,6 @@ def test_proxy_post_request_with_body() -> None:
     def start_response(status: str, headers: list[tuple[str, str]]) -> None:
         start_response_calls.append((status, headers))
 
-    mock_conn = MagicMock()
-    mock_resp = MagicMock()
-    mock_resp.status = 201
-    mock_resp.reason = "Created"
-    mock_resp.headers.items.return_value = []
-    mock_resp.read.return_value = b"Success"
-    mock_conn.getresponse.return_value = mock_resp
-
     with patch("api_audit.proxy.http.client.HTTPConnection", return_value=mock_conn):
         result = list(app(environ, start_response))
 
@@ -99,6 +103,8 @@ def test_proxy_post_request_with_body() -> None:
 
 
 def test_proxy_backend_unreachable() -> None:
+    mock_conn = Mock(request=Mock(side_effect=ConnectionError("Network down")))
+
     db = MockDatabase()
     app = make_application("http://backend.example.com", cast(Database, db))
 
@@ -115,9 +121,6 @@ def test_proxy_backend_unreachable() -> None:
     def start_response(status: str, headers: list[tuple[str, str]]) -> None:
         start_response_calls.append((status, headers))
 
-    mock_conn = MagicMock()
-    mock_conn.request.side_effect = ConnectionError("Network down")
-
     with patch("api_audit.proxy.http.client.HTTPConnection", return_value=mock_conn):
         result = list(app(environ, start_response))
 
@@ -129,6 +132,14 @@ def test_proxy_backend_unreachable() -> None:
 
 
 def test_proxy_invalid_content_length() -> None:
+    mock_resp = Mock(
+        status=200,
+        reason="OK",
+        headers=Mock(items=Mock(return_value=[])),
+        read=Mock(return_value=b"OK"),
+    )
+    mock_conn = Mock(getresponse=Mock(return_value=mock_resp))
+
     db = MockDatabase()
     app = make_application("http://backend.example.com", cast(Database, db))
 
@@ -144,14 +155,6 @@ def test_proxy_invalid_content_length() -> None:
 
     def start_response(status: str, headers: list[tuple[str, str]]) -> None:
         start_response_calls.append((status, headers))
-
-    mock_conn = MagicMock()
-    mock_resp = MagicMock()
-    mock_resp.status = 200
-    mock_resp.reason = "OK"
-    mock_resp.headers.items.return_value = []
-    mock_resp.read.return_value = b"OK"
-    mock_conn.getresponse.return_value = mock_resp
 
     with patch("api_audit.proxy.http.client.HTTPConnection", return_value=mock_conn):
         result = list(app(environ, start_response))
