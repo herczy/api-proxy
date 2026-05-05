@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
   "click",
   "dateparser>=1.4.0",
-  "mitmproxy>=12.2.2",
+  "gunicorn>=26.0.0",
   "sqlalchemy>=2.0.49",
 ]
 
