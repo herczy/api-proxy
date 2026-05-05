@@ -77,7 +77,17 @@ def make_application(
 
             start_response(status, resp_headers)
 
-            response = resp.read()
+            # Stream response body in chunks
+            chunks = []
+            while True:
+                chunk = resp.read(8192)
+                if not chunk:
+                    break
+
+                chunks.append(chunk)
+                yield chunk
+
+            response = b"".join(chunks)
             database.add(
                 target_url,
                 resp.status,
@@ -87,11 +97,9 @@ def make_application(
                 request_body=body.decode("utf-8", "ignore") if body else None,
             )
 
-            return [response]
-
         except Exception:
             start_response("502 Bad Gateway", [("Content-Type", "text/plain")])
-            return [b"Backend unreachable"]
+            yield b"Backend unreachable"
 
         finally:
             conn.close()

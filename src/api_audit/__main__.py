@@ -119,12 +119,12 @@ def main_filter(
         f = f.range(start, end)
 
     if url is not None:
-        if url[:1] == '=':
-            url_mode=  'exact'
+        if url[:1] == "=":
+            url_mode = "exact"
             url = url[1:]
 
         else:
-            url_mode = 'prefix'
+            url_mode = "prefix"
 
         f = f.url(url, mode=url_mode)
 

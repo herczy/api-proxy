@@ -46,7 +46,7 @@ def test_proxy_successful_get_request() -> None:
                 ]
             )
         ),
-        read=Mock(return_value=b"Hello World"),
+        read=Mock(side_effect=[b"Hello World", b""]),
     )
     mock_conn = Mock(getresponse=Mock(return_value=mock_resp))
 
@@ -98,7 +98,7 @@ def test_proxy_post_request_with_body() -> None:
         status=201,
         reason="Created",
         headers=Mock(items=Mock(return_value=[])),
-        read=Mock(return_value=b"Success"),
+        read=Mock(side_effect=[b"Success", b""]),
     )
     mock_conn = Mock(getresponse=Mock(return_value=mock_resp))
 
@@ -143,7 +143,10 @@ def test_proxy_post_request_with_body() -> None:
 
 
 def test_proxy_backend_unreachable() -> None:
-    mock_conn = Mock(request=Mock(side_effect=ConnectionError("Network down")))
+    mock_conn = Mock(
+        request=Mock(side_effect=ConnectionError("Network down")),
+        read=Mock(side_effect=[b""]),
+    )
 
     db = MockDatabase()
     app = make_application("http://backend.example.com", cast(Database, db))
@@ -176,7 +179,7 @@ def test_proxy_invalid_content_length() -> None:
         status=200,
         reason="OK",
         headers=Mock(items=Mock(return_value=[])),
-        read=Mock(return_value=b"OK"),
+        read=Mock(side_effect=[b"OK", b""]),
     )
     mock_conn = Mock(getresponse=Mock(return_value=mock_resp))
 
